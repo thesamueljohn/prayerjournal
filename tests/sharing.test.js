@@ -47,3 +47,15 @@ test('daily messages carry no page furniture from the source documents', () => {
     }
   }
 });
+
+test('section title pages never trail a day; introductions open the day they introduce', () => {
+  const { months } = JSON.parse(readFileSync(new URL('../dist/data.json', import.meta.url), 'utf8'));
+  const day = (slug, number) => months.find((month) => month.slug === slug).days[number - 1];
+  const title = new RegExp('^(?:DAYS|SEPTEMBER) [0-9]+–[0-9]+ – |^[A-Z]+ – DAYS [0-9]+–[0-9]+$|^FINAL DAY – |^WHEN BLOOD CRIES OUT', 'i');
+  for (const month of months) {
+    for (const entry of month.days) assert.doesNotMatch(entry.blocks.at(-1), title, entry.key);
+  }
+  assert.equal(day('2026-09', 19).blocks[0], 'SEPTEMBER 19–24 – ENGAGE');
+  assert.equal(day('2026-11', 11).blocks[0], 'DAYS 11–15');
+  for (const number of [16, 21, 26]) assert.ok(day('2026-11', number).blocks[0].startsWith('Focus: '), String(number));
+});

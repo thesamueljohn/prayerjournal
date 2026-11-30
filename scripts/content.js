@@ -69,6 +69,26 @@ function removePageFurniture(lines, monthName) {
     .map((line) => line.replace(trailingDate, '$1'));
 }
 
+// The documents put each section's title page between two days, so it lands at
+// the end of the earlier one. A bare title is dropped; an introduction with
+// teaching text moves to the top of the day it introduces.
+function relocateSectionPages(days, definition) {
+  if (!definition.sectionPage) return;
+  const heading = new RegExp(definition.sectionPage.heading, 'i');
+  // Lift every page out before placing any, so a moved heading is not matched again.
+  const pages = days.map((day) => {
+    const at = day.blocks.findIndex((line) => heading.test(line));
+    return at < 0 ? [] : day.blocks.splice(at);
+  });
+  pages.forEach((page, position) => {
+    const isIntroduction = page.slice(1).some((line) => line !== line.toUpperCase());
+    if (!isIntroduction) return;
+    const next = days[position + 1];
+    if (!next) throw new Error(`${definition.source}: no day follows the section introduction after day ${days[position].day}.`);
+    next.blocks.unshift(...(definition.sectionPage.repeatsMonthTitle ? page.slice(1) : page));
+  });
+}
+
 function isRangeHeading(line, match) {
   const inline = normalise(match[3] || '');
   const hasWeekday = new RegExp(`^(?:DAY\\s+\\d+\\s*/\\s*)?(?:${WEEKDAYS})`, 'i').test(line);
@@ -120,15 +140,6 @@ export async function loadJournal() {
       const date = new Date(Date.UTC(definition.year, definition.month - 1, day));
       const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(date);
       const displayDate = `${weekday}, ${monthName} ${day}, ${definition.year}`;
-      const messageLines = [
-        `*${definition.title.toUpperCase()}*`,
-        '',
-        `*${displayDate.toUpperCase()}*`,
-        '',
-        `*${title}*`,
-        '',
-        ...blocks
-      ];
       return {
         key: dayKey(definition.year, definition.month, day),
         day,
@@ -136,10 +147,23 @@ export async function loadJournal() {
         title,
         sourceHeading: heading,
         blocks,
-        moonPhase: moonPhaseContext(definition, day),
-        messageText: messageLines.join('\n').trim()
+        moonPhase: moonPhaseContext(definition, day)
       };
     });
+
+    days.sort((a, b) => a.day - b.day);
+    relocateSectionPages(days, definition);
+    for (const day of days) {
+      day.messageText = [
+        `*${definition.title.toUpperCase()}*`,
+        '',
+        `*${day.date.toUpperCase()}*`,
+        '',
+        `*${day.title}*`,
+        '',
+        ...day.blocks
+      ].join('\n').trim();
+    }
 
     const seen = new Set(days.map((day) => day.day));
     const expected = Array.from({ length: expectedDays }, (_, index) => index + 1);
@@ -154,7 +178,7 @@ export async function loadJournal() {
       slug: monthSlug(definition.year, definition.month),
       monthName,
       intro: lines.slice(0, starts[0].index).filter(Boolean),
-      days: days.sort((a, b) => a.day - b.day)
+      days
     });
   }
 

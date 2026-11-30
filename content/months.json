@@ -6,6 +6,7 @@
     "title": "Strategic Level Prayer Journal",
     "subtitle": "Extend the Frontiers: From Conference Encounter to Mission Advance",
     "dailyEndAt": "SEPTEMBER WATCHWORD",
+    "sectionPage": { "heading": "^(?:DAYS|SEPTEMBER) \\d+–\\d+ – [A-Z]+$" },
     "moonPhases": [
       { "day": 4, "phase": "Last Quarter", "time": "07:51 UTC" },
       { "day": 11, "phase": "New Moon", "time": "03:27 UTC" },
@@ -20,6 +21,7 @@
     "title": "Strategic Level Prayer Journal",
     "subtitle": "The Year of the Crown and the Sword — Authority, Warfare, Recovery and Kingdom Advance",
     "dailyEndAt": "Page 2",
+    "sectionPage": { "heading": "^(?:[A-Z]+ – DAYS \\d+–\\d+|FINAL DAY – .+)$" },
     "moonPhases": [
       { "day": 3, "phase": "Last Quarter", "time": "13:25 UTC" },
       { "day": 10, "phase": "New Moon", "time": "15:50 UTC" },
@@ -35,6 +37,7 @@
     "subtitle": "Enquire of the Lord, Receive Understanding, and Persevere in Prayer",
     "dailyEndAt": "Page 2",
     "titlePrefix": "Daily Topic",
+    "sectionPage": { "heading": "^WHEN BLOOD CRIES OUT AND SAINTS ARISE", "repeatsMonthTitle": true },
     "moonPhases": [
       { "day": 1, "phase": "Last Quarter", "time": "20:28 UTC" },
       { "day": 9, "phase": "New Moon", "time": "07:02 UTC" },
