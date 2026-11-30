@@ -53,6 +53,22 @@ function isMoonPhaseTableLine(line, monthName) {
   return new RegExp(`^(?:Full Moon and New Moon for ${monthName}\\s+\\d{4}|(?:Last Quarter|New Moon|First Quarter|Full Moon)${monthName})`, 'i').test(line);
 }
 
+// Page furniture from the DOCX layout that falls inside a day's text: stray
+// glyphs, the repeated moon-phase table and running date headers.
+function removePageFurniture(lines, monthName) {
+  const furniture = [
+    /^[⟨⟩]$/,
+    /^(?:Last Quarter|New Moon|First Quarter|Full Moon)$/,
+    /^\d{2}:\d{2} UTC$/,
+    new RegExp(`^(?:DAY\\s+\\d+\\s*/\\s*)?${monthName}\\s+\\d{1,2}(?:,\\s*\\d{4})?$`, 'i')
+  ];
+  // A running date can also be glued to the end of a finished sentence.
+  const trailingDate = new RegExp(`([.!?])\\s+${monthName}\\s+\\d{1,2},\\s*\\d{4}$`);
+  return lines
+    .filter((line) => !furniture.some((pattern) => pattern.test(line)))
+    .map((line) => line.replace(trailingDate, '$1'));
+}
+
 function isRangeHeading(line, match) {
   const inline = normalise(match[3] || '');
   const hasWeekday = new RegExp(`^(?:DAY\\s+\\d+\\s*/\\s*)?(?:${WEEKDAYS})`, 'i').test(line);
@@ -100,6 +116,7 @@ export async function loadJournal() {
       const title = titleFromLines(segment, start.match, definition);
       const titleIndex = segment.findIndex((line) => line === title || line.endsWith(`: ${title}`));
       if (titleIndex >= 0) segment.splice(titleIndex, 1);
+      const blocks = removePageFurniture(segment, monthName);
       const date = new Date(Date.UTC(definition.year, definition.month - 1, day));
       const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(date);
       const displayDate = `${weekday}, ${monthName} ${day}, ${definition.year}`;
@@ -110,7 +127,7 @@ export async function loadJournal() {
         '',
         `*${title}*`,
         '',
-        ...segment
+        ...blocks
       ];
       return {
         key: dayKey(definition.year, definition.month, day),
@@ -118,7 +135,7 @@ export async function loadJournal() {
         date: displayDate,
         title,
         sourceHeading: heading,
-        blocks: segment,
+        blocks,
         moonPhase: moonPhaseContext(definition, day),
         messageText: messageLines.join('\n').trim()
       };

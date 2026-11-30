@@ -36,3 +36,14 @@ test('WhatsApp, clipboard message, and link controls preserve their full payload
   await trigger('.copy-link', { copyUrl: '/2026-10/01/' });
   assert.equal(copied[1], 'https://fmijournal.netlify.app/2026-10/01/');
 });
+
+test('daily messages carry no page furniture from the source documents', () => {
+  const { months } = JSON.parse(readFileSync(new URL('../dist/data.json', import.meta.url), 'utf8'));
+  for (const month of months) {
+    const furniture = new RegExp(`[⟨⟩]|^\d{2}:\d{2} UTC$|^(?:Last Quarter|New Moon|First Quarter|Full Moon)$|^(?:DAY\s+\d+\s*/\s*)?${month.monthName}\s+\d{1,2}(?:,\s*\d{4})?$`, 'i');
+    for (const day of month.days) {
+      for (const line of day.blocks) assert.doesNotMatch(line, furniture, day.key);
+      assert.ok(day.messageText.endsWith(day.blocks.at(-1)), day.key);
+    }
+  }
+});
