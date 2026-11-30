@@ -8,6 +8,7 @@ function toast(message) {
 const absoluteUrl = (value) => new URL(value, window.location.origin).href;
 document.addEventListener('click', async (event) => {
   const share = event.target.closest('.share');
+  const copyWhatsApp = event.target.closest('.copy-whatsapp');
   const copy = event.target.closest('.copy-link');
   if (share) {
     const data = { title: share.dataset.shareTitle, text: share.dataset.shareText, url: absoluteUrl(share.dataset.shareUrl) };
@@ -19,5 +20,6 @@ document.addEventListener('click', async (event) => {
     if (navigator.share) await navigator.share(data).catch(() => {});
     else { await navigator.clipboard.writeText(data.url); toast('Link copied.'); }
   }
+  if (copyWhatsApp) { await navigator.clipboard.writeText(copyWhatsApp.dataset.copyWhatsapp); toast('WhatsApp message copied.'); }
   if (copy) { await navigator.clipboard.writeText(absoluteUrl(copy.dataset.copyUrl)); toast('Link copied.'); }
 });

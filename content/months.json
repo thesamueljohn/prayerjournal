@@ -5,7 +5,13 @@
     "month": 9,
     "title": "Strategic Prayer Journal",
     "subtitle": "Extend the Frontiers: From Conference Encounter to Mission Advance",
-    "dailyEndAt": "SEPTEMBER WATCHWORD"
+    "dailyEndAt": "SEPTEMBER WATCHWORD",
+    "moonPhases": [
+      { "day": 4, "phase": "Last Quarter", "time": "07:51 UTC" },
+      { "day": 11, "phase": "New Moon", "time": "03:27 UTC" },
+      { "day": 18, "phase": "First Quarter", "time": "20:43 UTC" },
+      { "day": 26, "phase": "Full Moon", "time": "16:48 UTC" }
+    ]
   },
   {
     "source": "October/index.docx",
@@ -13,6 +19,43 @@
     "month": 10,
     "title": "Strategic Prayer Journal",
     "subtitle": "The Year of the Crown and the Sword — Authority, Warfare, Recovery and Kingdom Advance",
-    "dailyEndAt": "Page 2"
+    "dailyEndAt": "Page 2",
+    "moonPhases": [
+      { "day": 3, "phase": "Last Quarter", "time": "13:25 UTC" },
+      { "day": 10, "phase": "New Moon", "time": "15:50 UTC" },
+      { "day": 18, "phase": "First Quarter", "time": "16:12 UTC" },
+      { "day": 26, "phase": "Full Moon", "time": "04:11 UTC" }
+    ]
+  },
+  {
+    "source": "November/index.docx",
+    "year": 2026,
+    "month": 11,
+    "title": "Strategic Level Prayer Journal",
+    "subtitle": "Enquire of the Lord, Receive Understanding, and Persevere in Prayer",
+    "dailyEndAt": "Page 2",
+    "titlePrefix": "Daily Topic",
+    "moonPhases": [
+      { "day": 1, "phase": "Last Quarter", "time": "20:28 UTC" },
+      { "day": 9, "phase": "New Moon", "time": "07:02 UTC" },
+      { "day": 17, "phase": "First Quarter", "time": "11:47 UTC" },
+      { "day": 24, "phase": "Full Moon", "time": "14:53 UTC" }
+    ]
+  },
+  {
+    "source": "December/index.docx",
+    "year": 2026,
+    "month": 12,
+    "title": "Strategic Level Prayer Journal",
+    "subtitle": "Restoring First Love, Renewing Prayer, and Returning to God’s Work",
+    "dailyEndAt": "GOOD FOR YOU",
+    "titleOffset": 1,
+    "moonPhases": [
+      { "day": 1, "phase": "Last Quarter", "time": "06:08 UTC" },
+      { "day": 9, "phase": "New Moon", "time": "00:51 UTC" },
+      { "day": 17, "phase": "First Quarter", "time": "05:42 UTC" },
+      { "day": 24, "phase": "Full Moon", "time": "01:28 UTC" },
+      { "day": 30, "phase": "Last Quarter", "time": "18:59 UTC" }
+    ]
   }
 ]

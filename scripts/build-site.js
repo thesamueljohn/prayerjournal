@@ -31,6 +31,26 @@ function whatsappBlock(value) {
   return match ? `*${match[1]}:*${match[2] ? ` ${match[2]}` : ''}` : value;
 }
 
+function phaseLabel(month, phase) {
+  return `${phase.phase} — ${month.monthName} ${phase.day}, ${phase.time}`;
+}
+
+function moonPhaseLines(month, day) {
+  const lines = [];
+  if (day.moonPhase.today) lines.push(`🌙 Today's moon phase: ${phaseLabel(month, day.moonPhase.today)}`);
+  else if (day.moonPhase.current) lines.push(`🌙 Current moon phase: ${phaseLabel(month, day.moonPhase.current)}`);
+  if (day.moonPhase.next) lines.push(`🌙 Next moon phase: ${phaseLabel(month, day.moonPhase.next)}`);
+  return lines;
+}
+
+function moonPhaseHtml(month, day) {
+  return `<section class="moon-phase" aria-label="Moon phase context"><h2>Moon phase</h2>${moonPhaseLines(month, day).map((line) => `<p>${escapeHtml(line)}</p>`).join('')}</section>`;
+}
+
+function whatsappMoonPhaseLines(month, day) {
+  return moonPhaseLines(month, day).map((line) => line.replace(/^🌙 ([^:]+):/, '🌙 *$1:*'));
+}
+
 function whatsappMessage(month, day, dailyUrl) {
   return [
     dailyUrl,
@@ -40,6 +60,8 @@ function whatsappMessage(month, day, dailyUrl) {
     `*${day.title}*`,
     '',
     `_${day.date}_`,
+    '',
+    ...whatsappMoonPhaseLines(month, day),
     '',
     day.blocks.map(whatsappBlock).join('\n\n')
   ].join('\n').trim();
@@ -69,7 +91,8 @@ await writeSiteFile('index.html', page({ title: 'Strategic Prayer Journal', desc
 for (const month of journal.months) {
   const dayCards = month.days.map((day) => `<li><a href="${pagePath(month.slug, day.day)}"><span>Day ${day.day}</span><strong>${escapeHtml(day.title)}</strong><small>${escapeHtml(day.date)}</small></a></li>`).join('');
   const intro = month.intro.slice(0, 5).map((line) => `<p>${escapeHtml(line)}</p>`).join('');
-  const monthBody = `${nav(month)}<section class="hero"><p class="eyebrow">${month.days.length}-day journey</p><h1>${escapeHtml(month.title)}</h1><p>${escapeHtml(month.subtitle)}</p><button class="share button secondary" data-share-title="${escapeHtml(month.title)} — ${escapeHtml(month.monthName)} ${month.year}" data-share-url="${canonical(`/${month.slug}/`)}">Share this month</button></section><section class="intro"><h2>About this month</h2>${intro}<a href="/${escapeHtml(month.source)}" download>Download the original monthly journal</a></section><ol class="day-list">${dayCards}</ol>`;
+  const phaseSummary = `<section class="moon-phase" aria-label="Moon phases this month"><h2>Moon phases this month</h2><ul>${(month.moonPhases || []).map((phase) => `<li>${escapeHtml(phaseLabel(month, phase))}</li>`).join('')}</ul></section>`;
+  const monthBody = `${nav(month)}<section class="hero"><p class="eyebrow">${month.days.length}-day journey</p><h1>${escapeHtml(month.title)}</h1><p>${escapeHtml(month.subtitle)}</p><button class="share button secondary" data-share-title="${escapeHtml(month.title)} — ${escapeHtml(month.monthName)} ${month.year}" data-share-url="${canonical(`/${month.slug}/`)}">Share this month</button></section><section class="intro"><h2>About this month</h2>${intro}<a href="/${escapeHtml(month.source)}" download>Download the original monthly journal</a></section>${phaseSummary}<ol class="day-list">${dayCards}</ol>`;
   await writeSiteFile(`${month.slug}/index.html`, page({ title: `${month.monthName} ${month.year} | ${month.title}`, description: month.subtitle, canonicalPath: `/${month.slug}/`, body: monthBody }));
   await mkdir(path.dirname(path.join(OUT, month.source)), { recursive: true });
   await copyFile(path.join(ROOT, month.source), path.join(OUT, month.source));
@@ -77,7 +100,7 @@ for (const month of journal.months) {
   for (const day of month.days) {
     const dailyUrl = canonical(pagePath(month.slug, day.day));
     const shareText = whatsappMessage(month, day, dailyUrl);
-    const body = `${nav(month, day)}<article class="devotional"><p class="eyebrow">Day ${day.day}</p><h1>${escapeHtml(day.title)}</h1><p class="date">${escapeHtml(day.date)}</p><div class="share-row"><button class="share button" data-share-channel="whatsapp" data-share-title="${escapeHtml(day.title)}" data-share-text="${escapeHtml(shareText)}" data-share-url="${dailyUrl}">Share on WhatsApp</button><button class="copy-link" data-copy-url="${dailyUrl}">Copy link</button></div><section class="reading">${day.blocks.map(blockHtml).join('')}</section></article>`;
+    const body = `${nav(month, day)}<article class="devotional"><p class="eyebrow">Day ${day.day}</p><h1>${escapeHtml(day.title)}</h1><p class="date">${escapeHtml(day.date)}</p>${moonPhaseHtml(month, day)}<div class="share-row"><button class="share button" data-share-channel="whatsapp" data-share-title="${escapeHtml(day.title)}" data-share-text="${escapeHtml(shareText)}" data-share-url="${dailyUrl}">Share on WhatsApp</button><button class="copy-whatsapp secondary" data-copy-whatsapp="${escapeHtml(shareText)}">Copy WhatsApp message</button><button class="copy-link" data-copy-url="${dailyUrl}">Copy link</button></div><section class="reading">${day.blocks.map(blockHtml).join('')}</section></article>`;
     await writeSiteFile(`${month.slug}/${String(day.day).padStart(2, '0')}/index.html`, page({ title: `${day.title} | ${month.title}`, description: `${day.date}: ${day.title}`, canonicalPath: pagePath(month.slug, day.day), body }));
   }
 }

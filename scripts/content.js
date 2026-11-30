@@ -11,6 +11,7 @@ function normalise(value) {
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/[\u2013\u2014]/g, '–')
+    .replace(/\bWEDNSDAY\b/gi, 'WEDNESDAY')
     .replace(/\uFFFD/g, '')
     // Word tables sometimes merge adjacent cells in Mammoth's raw text output.
     .replace(/(Topic:[^\n]*?)(?=Frontier Focus:)/gi, '$1\n')
@@ -18,25 +19,43 @@ function normalise(value) {
     .trim();
 }
 
-function titleFromLines(lines, dateMatch) {
+function titleFromLines(lines, dateMatch, definition) {
   const inline = normalise(dateMatch[3] || '');
   if (inline && !/^\d/.test(inline) && !/^DAY\s+\d+$/i.test(inline)) return inline;
-  return normalise(lines.find((line) =>
+  if (definition.titlePrefix) {
+    const prefixed = lines.find((line) => line.toLowerCase().startsWith(`${definition.titlePrefix.toLowerCase()}:`));
+    if (prefixed) return normalise(prefixed.slice(definition.titlePrefix.length + 1));
+  }
+  const candidates = lines.filter((line) =>
     line &&
-    !/^(Topic|Frontier Focus|Scripture Reflection|Scripture References|Biblical Examples|Five Reference Scriptures|Testimonies|Strategic Prayers|Personal Prayer|Proclamation|Pray|Prayer|Mission Response|Mission Action|Reflection)\b/i.test(line)
-  ) || 'Daily devotional');
+    !/^(Topic|Frontier Focus|Scripture Reflection|Scripture References|Biblical Examples|Five Reference Scriptures|Five Scripture References|Testimonies|Strategic Prayers|Personal Prayer|Proclamation|Pray|Prayer|Mission Response|Mission Action|Reflection|Theme|Daily Topic|Scripture|Main Scripture|Five Scriptures for Meditation|Ancient Testimony|Modern Testimony)\b/i.test(line)
+  );
+  return normalise(candidates[definition.titleOffset || 0] || 'Daily devotional');
 }
 
 function dateMatcher(monthName, year) {
   return new RegExp(
-    `^(?:${WEEKDAYS})?\\s*,?\\s*(?:(?:${monthName}\\s+(\\d{1,2}))|(\\d{1,2})\\s+${monthName})(?:\\s*,?\\s*${year})?\\s*(?:[–—-]\\s*(.*))?$`,
+    `^(?:DAY\\s+\\d+\\s*/\\s*)?(?:${WEEKDAYS})?\\s*(?:[,–—-]\\s*)?(?:(?:${monthName}\\s+(\\d{1,2}))|(\\d{1,2})\\s+${monthName})(?:\\s*,?\\s*${year})?\\s*(?:[–—-]\\s*(.*))?$`,
     'i'
   );
 }
 
+function moonPhaseContext(definition, day) {
+  const phases = (definition.moonPhases || []).slice().sort((left, right) => left.day - right.day);
+  return {
+    today: phases.find((phase) => phase.day === day) || null,
+    current: phases.filter((phase) => phase.day <= day).at(-1) || null,
+    next: phases.find((phase) => phase.day > day) || null
+  };
+}
+
+function isMoonPhaseTableLine(line, monthName) {
+  return new RegExp(`^(?:Full Moon and New Moon for ${monthName}\\s+\\d{4}|(?:Last Quarter|New Moon|First Quarter|Full Moon)${monthName})`, 'i').test(line);
+}
+
 function isRangeHeading(line, match) {
   const inline = normalise(match[3] || '');
-  const hasWeekday = new RegExp(`^(?:${WEEKDAYS})`, 'i').test(line);
+  const hasWeekday = new RegExp(`^(?:DAY\\s+\\d+\\s*/\\s*)?(?:${WEEKDAYS})`, 'i').test(line);
   return (!hasWeekday && !inline)
     || new RegExp(`^${match[0].split(/\s+/)[0]}\\s+\\d+\\s*[–—-]\\s*\\d+`, 'i').test(line)
     || inline.toLowerCase().includes('september');
@@ -75,11 +94,12 @@ export async function loadJournal() {
     const expectedDays = new Date(Date.UTC(definition.year, definition.month, 0)).getUTCDate();
     const days = starts.map((start, position) => {
       const end = starts[position + 1]?.index ?? lines.length;
-      const segment = lines.slice(start.index, end).filter(Boolean);
+      const segment = lines.slice(start.index, end).filter(Boolean).filter((line) => !isMoonPhaseTableLine(line, monthName));
       const day = Number(start.match[1] || start.match[2]);
       const heading = segment.shift();
-      const title = titleFromLines(segment, start.match);
-      if (segment[0] === title) segment.shift();
+      const title = titleFromLines(segment, start.match, definition);
+      const titleIndex = segment.findIndex((line) => line === title || line.endsWith(`: ${title}`));
+      if (titleIndex >= 0) segment.splice(titleIndex, 1);
       const date = new Date(Date.UTC(definition.year, definition.month - 1, day));
       const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(date);
       const displayDate = `${weekday}, ${monthName} ${day}, ${definition.year}`;
@@ -99,6 +119,7 @@ export async function loadJournal() {
         title,
         sourceHeading: heading,
         blocks: segment,
+        moonPhase: moonPhaseContext(definition, day),
         messageText: messageLines.join('\n').trim()
       };
     });

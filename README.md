@@ -24,7 +24,7 @@ npm.cmd run build
 
 `check:content` must pass before a release. It checks that every calendar day is represented exactly once. `build` writes the deployable static site to `dist/`, which is intentionally ignored by Git.
 
-For the supplied sources, the expected result is `Content check passed: 2026-09 (30 days), 2026-10 (31 days)`.
+For the supplied sources, the expected result is `Content check passed: 2026-09 (30 days), 2026-10 (31 days), 2026-11 (30 days), 2026-12 (31 days)`.
 
 ## 3. Add or update a monthly source document
 
@@ -47,7 +47,16 @@ For the supplied sources, the expected result is `Content check passed: 2026-09 
 
 The generated site has a home page, a month hub at `/YYYY-MM/`, a daily public page at `/YYYY-MM/DD/`, native share/copy-link controls, social metadata, and a link to download the original DOCX.
 
-## 4. Put the website on Netlify
+## 4. Website first WhatsApp workflow
+
+Each daily page shows the current and next moon phases, then provides two WhatsApp actions:
+
+- **Share on WhatsApp** opens a prefilled WhatsApp message.
+- **Copy WhatsApp message** copies the formatted devotional so it can be pasted into an approved group from any device.
+
+This workflow does not require Baileys. Review the complete daily text, moon-phase context, and public link before pasting. Baileys remains disabled until its account is linked, approved groups are identified, and `whatsapp:dry-run` has been reviewed. Never run `whatsapp:send-today` merely to test the website.
+
+## 5. Put the website on Netlify
 
 No manual upload is needed because Netlify is connected to GitHub.
 
@@ -58,7 +67,7 @@ No manual upload is needed because Netlify is connected to GitHub.
 5. Open the live URL, then test a month URL and daily URL. Use the share button on a phone and the copy-link button on desktop.
 6. If you attach a custom domain, add a Netlify environment variable named `PUBLIC_BASE_URL` with the HTTPS domain and redeploy. This makes canonical and social-share URLs use the custom domain. Without it, Netlify's built-in production `URL` is used.
 
-## 5. Prepare the VPS
+## 6. Prepare the VPS
 
 The next commands are for a fresh Ubuntu VPS. Replace `YOUR_GITHUB_REPOSITORY_URL` with the repository's HTTPS or SSH clone URL.
 
@@ -95,7 +104,7 @@ WHATSAPP_LEDGER_FILE=/var/lib/prayerjournal/send-ledger.json
 JOURNAL_TIMEZONE=Africa/Lagos
 ```
 
-## 6. Link WhatsApp and choose groups
+## 7. Link WhatsApp and choose groups
 
 Run this on the VPS from an interactive SSH session. It displays a QR code; on the dedicated WhatsApp phone, open **Settings → Linked devices → Link a device** and scan it.
 
@@ -119,7 +128,7 @@ sudo -u prayerjournal -H bash -c 'set -a; . /etc/prayerjournal/sender.env; set +
 
 Review the full journal text, date, group JIDs, and public link. Do not continue until these are correct.
 
-## 7. Schedule the 04:00 WAT delivery
+## 8. Schedule the 04:00 WAT delivery
 
 Install the included systemd files, reload systemd, and enable the timer:
 
@@ -135,7 +144,7 @@ The timer is explicitly set to `04:00 Africa/Lagos`, including when the VPS itse
 
 `sudo systemctl start prayerjournal-sender.service` sends the current day's message immediately. It is a real external send—use it only after the dry-run has been approved.
 
-## 8. Monitor and update safely
+## 9. Monitor and update safely
 
 Useful VPS commands:
 
