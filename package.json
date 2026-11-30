@@ -9,6 +9,7 @@
   "scripts": {
     "build": "node scripts/build-site.js",
     "check:content": "node scripts/build-site.js --check",
+    "test": "npm run build && node --test tests/*.test.js",
     "whatsapp:login": "node scripts/send-whatsapp.js --login",
     "whatsapp:list-groups": "node scripts/send-whatsapp.js --list-groups",
     "whatsapp:dry-run": "node scripts/send-whatsapp.js --dry-run",

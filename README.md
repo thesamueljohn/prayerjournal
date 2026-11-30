@@ -20,6 +20,7 @@ Open PowerShell in the repository and install the dependencies:
 npm.cmd install
 npm.cmd run check:content
 npm.cmd run build
+npm.cmd test
 ```
 
 `check:content` must pass before a release. It checks that every calendar day is represented exactly once. `build` writes the deployable static site to `dist/`, which is intentionally ignored by Git.
@@ -46,6 +47,10 @@ For the supplied sources, the expected result is `Content check passed: 2026-09 
 5. Run the three commands in section 2 again. Fix the source heading or manifest if validation reports a missing or duplicate day.
 
 The generated site has a home page, a month hub at `/YYYY-MM/`, a daily public page at `/YYYY-MM/DD/`, native share/copy-link controls, social metadata, and a link to download the original DOCX.
+
+The homepage prioritizes today's reading and the current month using each visitor's local calendar date. The small generated `journal-index.json` supplies navigation without loading devotional text. Date-aware links refresh at local midnight and when the tab becomes visible, without changing the devotional being read. Unpublished dates show an explicit message and the latest available reading on or before that date. Without JavaScript, all month and day archive links remain usable.
+
+`npm.cmd test` builds the site and checks calendar boundaries, visitor timezones, daylight-saving changes, midnight/tab restoration, all 122 reading routes, sequential links, and sharing behaviour. The FMI navigation logo is the original asset from `https://awmc.netlify.app/assets/images/img_fmi_logo_1.png`, stored locally with its proportions preserved. Website author credits do not alter the approved WhatsApp template.
 
 ## 4. Website first WhatsApp workflow
 
