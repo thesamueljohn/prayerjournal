@@ -1,4 +1,4 @@
-# Strategic Prayer Journal — complete setup guide
+# Strategic Level Prayer Journal — complete setup guide
 
 The DOCX inside each month folder is the source of truth. The build reads that document, generates permanent public pages, and prepares the same daily content for WhatsApp group delivery. The public website is hosted by Netlify; the Baileys sender runs separately on a VPS.
 
@@ -37,7 +37,7 @@ For the supplied sources, the expected result is `Content check passed: 2026-09 
   "source": "October/index.docx",
   "year": 2026,
   "month": 10,
-  "title": "Strategic Prayer Journal",
+  "title": "Strategic Level Prayer Journal",
   "subtitle": "October prayer journey"
 }
 ```

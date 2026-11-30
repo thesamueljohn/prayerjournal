@@ -1,5 +1,5 @@
 [Unit]
-Description=Send the daily Strategic Prayer Journal at 04:00 WAT
+Description=Send the daily Strategic Level Prayer Journal at 04:00 WAT
 
 [Timer]
 OnCalendar=*-*-* 04:00:00 Africa/Lagos
