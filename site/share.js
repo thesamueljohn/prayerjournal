@@ -1,12 +1,29 @@
+let activeToast;
 function toast(message) {
+  activeToast?.remove?.();
   const node = document.createElement('div');
   node.textContent = message;
   node.className = 'toast';
   node.setAttribute('role', 'status');
   document.body.append(node);
+  activeToast = node;
   setTimeout(() => node.remove(), 2200);
 }
 const absoluteUrl = (value) => new URL(value, window.location.origin).href;
+
+// Confirm on the button itself as well as in the toast.
+async function copyText(value, button, message) {
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    toast('Couldn’t copy. Please try again.');
+    return;
+  }
+  button.classList?.add('is-done');
+  setTimeout(() => button.classList?.remove('is-done'), 1800);
+  toast(message);
+}
+
 document.addEventListener('click', async (event) => {
   const share = event.target.closest('.share');
   const copyWhatsApp = event.target.closest('.copy-whatsapp');
@@ -19,8 +36,8 @@ document.addEventListener('click', async (event) => {
       return;
     }
     if (navigator.share) await navigator.share(data).catch(() => {});
-    else { await navigator.clipboard.writeText(data.url); toast('Link copied.'); }
+    else await copyText(data.url, share, 'Link copied.');
   }
-  if (copyWhatsApp) { await navigator.clipboard.writeText(copyWhatsApp.dataset.copyWhatsapp); toast('WhatsApp message copied.'); }
-  if (copy) { await navigator.clipboard.writeText(absoluteUrl(copy.dataset.copyUrl)); toast('Link copied.'); }
+  if (copyWhatsApp) await copyText(copyWhatsApp.dataset.copyWhatsapp, copyWhatsApp, 'WhatsApp message copied.');
+  if (copy) await copyText(absoluteUrl(copy.dataset.copyUrl), copy, 'Link copied.');
 });

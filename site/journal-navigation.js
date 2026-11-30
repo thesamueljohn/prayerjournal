@@ -11,6 +11,11 @@ export function selectJournal(index, date = new Date()) {
   return { key, monthKey, month, today: days.find((day) => day.date === key), latest: days.filter((day) => day.date <= key).at(-1) };
 }
 
+const longDate = (key) => {
+  const [year, month, day] = key.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' });
+};
+
 export function millisecondsToMidnight(date = new Date()) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime() - date.getTime();
 }
@@ -40,28 +45,39 @@ function link(label, route, className = 'button secondary') {
 
 export function renderCalendar(index, date, root = document) {
   const state = selectJournal(index, date);
-  root.querySelectorAll('[data-today-link]').forEach((anchor) => { anchor.href = state.today?.route || '/#today'; });
+  const path = root.body?.dataset.pagePath;
+  root.querySelectorAll('[data-today-link]').forEach((anchor) => {
+    anchor.href = state.today?.route || '/#today';
+    const isHere = Boolean(path) && state.today?.route === path;
+    if (anchor.classList.contains('today-shortcut')) anchor.hidden = isHere;
+    else if (isHere) anchor.setAttribute('aria-current', 'page');
+    else anchor.removeAttribute('aria-current');
+  });
   root.querySelectorAll('[data-today-card]').forEach((card) => {
     const visible = !card.dataset.month || card.dataset.month === state.monthKey;
     card.hidden = !visible;
     if (!visible || card.dataset.renderedDate === state.key) return;
     // Keep focused controls intact when returning to the tab on the same day.
     card.dataset.renderedDate = state.key;
-    card.querySelector('[data-today-date]').textContent = date.toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    card.querySelector('[data-today-day]').textContent = date.getDate();
+    card.querySelector('[data-today-weekday]').textContent = date.toLocaleDateString('en', { weekday: 'long' });
+    card.querySelector('[data-today-month]').textContent = date.toLocaleDateString('en', { month: 'long', year: 'numeric' });
     card.querySelector('[data-today-title]').textContent = state.today?.title || 'Today’s journal is not available yet';
     card.querySelector('[data-today-byline]').hidden = !state.today;
     const actions = card.querySelector('[data-today-actions]');
     actions.replaceChildren();
-    if (state.today) actions.append(link('Read today’s journal', state.today.route, 'button'));
+    if (state.today) actions.append(link('Read today’s journal', state.today.route, 'button forward'));
     else {
-      if (state.month) actions.append(link('Explore this month', state.month.route, 'button'));
+      if (state.month) actions.append(link('Explore this month', state.month.route, 'button forward'));
       if (state.latest) actions.append(link('Read the latest available devotional', state.latest.route));
       actions.append(link('Browse all journals', '/#all-journals', 'text-link'));
     }
     card.querySelector('[data-today-note]').textContent = state.today
-      ? 'Read. Pray. Carry the Word into your day.'
-      : state.latest ? `Latest available reading: ${state.latest.date}. Today follows your device’s local date.` : 'Explore the published journals below. Today follows your device’s local date.';
+      ? ''
+      : state.latest ? `Latest available reading: ${longDate(state.latest.date)}. Today follows your device’s local date.` : 'Explore the published journals below. Today follows your device’s local date.';
+    card.classList.add('is-ready');
   });
+  root.querySelectorAll('[data-calendar]').forEach((calendar) => { calendar.hidden = calendar.dataset.calendar !== state.monthKey; });
   const current = root.querySelector('[data-current-month]');
   if (current) {
     current.hidden = !state.month;
@@ -82,7 +98,8 @@ export function renderCalendar(index, date, root = document) {
     anchor.classList.toggle('is-today', isToday);
     if (isToday) anchor.setAttribute('aria-current', 'date');
     else anchor.removeAttribute('aria-current');
-    anchor.querySelector('[data-day-status]').hidden = !isToday;
+    const status = anchor.querySelector('[data-day-status]');
+    if (status) status.hidden = !isToday;
   });
 }
 
@@ -93,6 +110,7 @@ if (typeof document !== 'undefined') {
     .catch(() => {
       document.querySelectorAll('[data-today-note]').forEach((note) => {
         note.textContent = 'Automatic today selection is unavailable. Please choose a date from the journal archive.';
+        note.closest('[data-today-card]').classList.add('is-ready');
       });
     });
 }
